@@ -63,10 +63,18 @@ export function readUInt(
   return methods[methodName](input, offset)
 }
 
+const BOX_HEADER_SIZE = 8
+
 function readBox(input: Uint8Array, offset: number) {
-  if (input.length - offset < 4) return
-  const boxSize = readUInt32BE(input, offset)
-  if (input.length - offset < boxSize) return
+  const remaining = input.length - offset
+  if (remaining < BOX_HEADER_SIZE) return
+
+  const declaredSize = readUInt32BE(input, offset)
+  // ISO BMFF size 0 means "through end of file". Resolve it to a concrete
+  // positive size so every caller can prove forward progress.
+  const boxSize = declaredSize === 0 ? remaining : declaredSize
+  if (boxSize < BOX_HEADER_SIZE || boxSize > remaining) return
+
   return {
     name: toUTF8String(input, 4 + offset, 8 + offset),
     offset,
@@ -75,12 +83,11 @@ function readBox(input: Uint8Array, offset: number) {
 }
 
 export function findBox(input: Uint8Array, boxName: string, offset: number) {
-  while (offset < input.length) {
-    const box = readBox(input, offset)
+  let currentOffset = offset
+  while (currentOffset < input.length) {
+    const box = readBox(input, currentOffset)
     if (!box) break
     if (box.name === boxName) return box
-    // Fix the infinite loop by ensuring offset always increases
-    // If box.size is 0, advance by at least 8 bytes (the size of the box header)
-    offset += box.size > 0 ? box.size : 8
+    currentOffset += box.size
   }
 }
