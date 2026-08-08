@@ -1,6 +1,7 @@
 name: Build and test
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -19,13 +20,13 @@ jobs:
         node: ['18', '20', '22']
     name: Node ${{ matrix.node }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
-          cache: yarn
+          package-manager-cache: false
       - name: Build and run all tests
         run: |
           corepack enable
