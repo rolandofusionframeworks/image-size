@@ -21,6 +21,7 @@ const FILE_LENGTH_OFFSET = 4 // MSB => BIG ENDIAN
  * | 8      | n    | Icon data                                                        |
  */
 const ENTRY_LENGTH_OFFSET = 4 // MSB => BIG ENDIAN
+const ENTRY_HEADER_SIZE = 8
 
 const ICON_TYPE_SIZE: Record<string, number> = {
   ICON: 32,
@@ -92,10 +93,24 @@ export const ICNS: IImage = {
     const images: ISize[] = []
 
     while (imageOffset < fileLength && imageOffset < inputLength) {
+      if (imageOffset + ENTRY_HEADER_SIZE > inputLength) {
+        throw new TypeError('Invalid ICNS entry header')
+      }
+
       const imageHeader = readImageHeader(input, imageOffset)
+      const entryLength = imageHeader[1]
+      const nextImageOffset = imageOffset + entryLength
+      if (
+        entryLength < ENTRY_HEADER_SIZE ||
+        nextImageOffset > fileLength ||
+        nextImageOffset > inputLength
+      ) {
+        throw new TypeError('Invalid ICNS entry length')
+      }
+
       const imageSize = getImageSize(imageHeader[0])
       images.push(imageSize)
-      imageOffset += imageHeader[1]
+      imageOffset = nextImageOffset
     }
 
     if (images.length === 0) {

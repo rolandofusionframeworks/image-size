@@ -1,18 +1,18 @@
-import { describe, it } from 'node:test'
 import * as assert from 'node:assert'
+import { describe, it } from 'node:test'
 import {
-  toUTF8String,
-  toHexString,
+  findBox,
   readInt16LE,
+  readInt32LE,
+  readUInt,
   readUInt16BE,
   readUInt16LE,
   readUInt24LE,
-  readInt32LE,
   readUInt32BE,
   readUInt32LE,
-  readUInt,
-  findBox,
   readUInt64,
+  toHexString,
+  toUTF8String,
 } from '../lib/types/utils'
 
 describe('Utils', () => {
@@ -155,6 +155,20 @@ describe('Utils', () => {
 
       const result = findBox(input, 'test', 0)
       assert.equal(result, undefined)
+    })
+
+    it('resolves a zero-sized ISO box through the end of the input', () => {
+      const input = new Uint8Array([0, 0, 0, 0, 116, 101, 115, 116])
+      assert.deepEqual(findBox(input, 'test', 0), {
+        name: 'test',
+        offset: 0,
+        size: 8,
+      })
+    })
+
+    it('rejects a non-zero box smaller than its header', () => {
+      const input = new Uint8Array([0, 0, 0, 4, 116, 101, 115, 116])
+      assert.equal(findBox(input, 'test', 0), undefined)
     })
   })
 })
