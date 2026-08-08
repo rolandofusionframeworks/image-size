@@ -1,6 +1,6 @@
 {
   "name": "image-size",
-  "version": "1.2.1",
+  "version": "2.0.3-sebaz.2",
   "description": "get dimensions of any image file",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -46,7 +46,7 @@
     "tiff",
     "webp"
   ],
-  "repository": "git://github.com/image-size/image-size.git",
+  "repository": "https://github.com/rolandofusionframeworks/image-size.git",
   "author": "netroy <aditya@netroy.in> (http://netroy.in/)",
   "license": "MIT",
   "devDependencies": {

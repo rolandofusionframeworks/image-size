@@ -21,6 +21,7 @@ const FILE_LENGTH_OFFSET = 4 // MSB => BIG ENDIAN
  * | 8      | n    | Icon data                                                        |
  */
 const ENTRY_LENGTH_OFFSET = 4 // MSB => BIG ENDIAN
+const ENTRY_HEADER_SIZE = 8
 
 const ICON_TYPE_SIZE: Record<string, number> = {
   ICON: 32,
@@ -89,25 +90,38 @@ export const ICNS: IImage = {
     const fileLength = readUInt32BE(input, FILE_LENGTH_OFFSET)
     let imageOffset = SIZE_HEADER
 
-    let imageHeader = readImageHeader(input, imageOffset)
-    let imageSize = getImageSize(imageHeader[0])
-    imageOffset += imageHeader[1]
-
-    if (imageOffset === fileLength) return imageSize
-
-    const result = {
-      height: imageSize.height,
-      images: [imageSize],
-      width: imageSize.width,
-    }
+    const images: ISize[] = []
 
     while (imageOffset < fileLength && imageOffset < inputLength) {
-      imageHeader = readImageHeader(input, imageOffset)
-      imageSize = getImageSize(imageHeader[0])
-      imageOffset += imageHeader[1]
-      result.images.push(imageSize)
+      if (imageOffset + ENTRY_HEADER_SIZE > inputLength) {
+        throw new TypeError('Invalid ICNS entry header')
+      }
+
+      const imageHeader = readImageHeader(input, imageOffset)
+      const entryLength = imageHeader[1]
+      const nextImageOffset = imageOffset + entryLength
+      if (entryLength < ENTRY_HEADER_SIZE || nextImageOffset > fileLength) {
+        throw new TypeError('Invalid ICNS entry length')
+      }
+
+      images.push(getImageSize(imageHeader[0]))
+      // File-based callers intentionally inspect only an initial buffer. Once
+      // the validated entry extends beyond that buffer, stop without reading
+      // outside it; the dimensions already came from the entry header.
+      if (nextImageOffset > inputLength) break
+      imageOffset = nextImageOffset
     }
 
-    return result
+    if (images.length === 0) {
+      throw new TypeError('Invalid ICNS, no sizes found')
+    }
+
+    if (images.length === 1) return images[0]
+
+    return {
+      height: images[0].height,
+      images,
+      width: images[0].width,
+    }
   },
 }
